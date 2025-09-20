@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Velha</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .cell {
+            width: 100%;
+            padding-top: 100%; /* Mantém a proporção 1:1 */
+            position: relative;
+            background-color: #e2e8f0;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.3s, transform 0.1s;
+            font-size: 3rem;
+            font-weight: bold;
+        }
+        .cell:hover {
+            background-color: #cbd5e1;
+        }
+        .cell-inner {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #message {
+            min-height: 2.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800">Jogo da Velha</h1>
+        <p id="status" class="text-lg text-gray-600 mt-2 mb-4">É a vez do Jogador X</p>
+
+        <div class="grid">
+            <!-- As células são geradas via JavaScript para maior dinamismo -->
+        </div>
+
+        <button id="reset-button" class="mt-4 px-6 py-3 bg-blue-600 text-white font-bold rounded-full shadow-lg hover:bg-blue-700 transition-colors">
+            Reiniciar Jogo
+        </button>
+    </div>
+
+    <script>
+        const grid = document.querySelector('.grid');
+        const statusDisplay = document.getElementById('status');
+        const resetButton = document.getElementById('reset-button');
+
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+
+        const winningConditions = [
+            [0, 1, 2],
+            [3, 4, 5],
+            [6, 7, 8],
+            [0, 3, 6],
+            [1, 4, 7],
+            [2, 5, 8],
+            [0, 4, 8],
+            [2, 4, 6]
+        ];
+
+        // Mensagens para o status do jogo
+        const messages = {
+            playerXTurn: 'É a vez do Jogador X',
+            playerOTurn: 'É a vez do Jogador O',
+            playerXWon: 'O Jogador X Venceu!',
+            playerOWon: 'O Jogador O Venceu!',
+            draw: 'O jogo empatou!'
+        };
+
+        // Função para gerar as células do tabuleiro
+        function createBoard() {
+            grid.innerHTML = '';
+            board.forEach((cell, index) => {
+                const cellElement = document.createElement('div');
+                cellElement.classList.add('cell', 'text-gray-800');
+                cellElement.dataset.index = index;
+                cellElement.innerHTML = `<div class="cell-inner">${cell}</div>`;
+                cellElement.addEventListener('click', handleCellClick);
+                grid.appendChild(cellElement);
+            });
+        }
+
+        // Manipula o clique em uma célula
+        function handleCellClick(event) {
+            const clickedCell = event.target.closest('.cell');
+            if (!clickedCell || !gameActive) return;
+
+            const clickedCellIndex = parseInt(clickedCell.dataset.index);
+
+            // Se a célula já estiver preenchida ou o jogo não estiver ativo, sai da função
+            if (board[clickedCellIndex] !== '') {
+                return;
+            }
+
+            // Atualiza o tabuleiro e a célula na tela
+            board[clickedCellIndex] = currentPlayer;
+            clickedCell.querySelector('.cell-inner').textContent = currentPlayer;
+            clickedCell.classList.add(currentPlayer === 'X' ? 'text-blue-600' : 'text-red-600');
+
+            // Verifica o resultado do jogo
+            handleResultValidation();
+        }
+
+        // Verifica se houve vitória ou empate
+        function handleResultValidation() {
+            let roundWon = false;
+            for (let i = 0; i < winningConditions.length; i++) {
+                const winCondition = winningConditions[i];
+                let a = board[winCondition[0]];
+                let b = board[winCondition[1]];
+                let c = board[winCondition[2]];
+                if (a === '' || b === '' || c === '') {
+                    continue;
+                }
+                if (a === b && b === c) {
+                    roundWon = true;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                statusDisplay.textContent = currentPlayer === 'X' ? messages.playerXWon : messages.playerOWon;
+                gameActive = false;
+                return;
+            }
+
+            // Verifica se houve empate (se todas as células estão preenchidas)
+            let roundDraw = !board.includes('');
+            if (roundDraw) {
+                statusDisplay.textContent = messages.draw;
+                gameActive = false;
+                return;
+            }
+
+            // Se o jogo continuar, troca o jogador
+            changePlayer();
+        }
+
+        // Troca o jogador atual
+        function changePlayer() {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            statusDisplay.textContent = currentPlayer === 'X' ? messages.playerXTurn : messages.playerOTurn;
+        }
+
+        // Reinicia o jogo
+        function handleResetGame() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            gameActive = true;
+            currentPlayer = 'X';
+            statusDisplay.textContent = messages.playerXTurn;
+            createBoard();
+        }
+
+        // Adiciona o evento de clique no botão de reiniciar
+        resetButton.addEventListener('click', handleResetGame);
+
+        // Inicializa o jogo ao carregar a página
+        window.onload = createBoard;
+
+    </script>
+</body>
+</html>
